@@ -65,7 +65,7 @@ server.
 
 ```bash
 # requires Python 3.11+
-git clone https://github.com/YOUR_USER/lora-loom.git
+git clone https://github.com/GPL1967/lora-loom.git
 cd lora-loom
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate

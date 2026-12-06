@@ -61,7 +61,7 @@ bekommen `coverage_boost`.
 
 ```powershell
 # Python 3.11+ benötigt
-git clone https://github.com/YOUR_USER/lora-loom.git
+git clone https://github.com/GPL1967/lora-loom.git
 cd lora-loom
 python -m venv .venv
 .\.venv\Scripts\activate
