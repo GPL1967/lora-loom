@@ -17,6 +17,23 @@ angles and body parts (or object views) are covered, writing captions.
 LoRA Loom does the mechanical work in minutes and keeps human judgment
 where it belongs: the review step.
 
+## Screenshots
+
+1. **Import** — project, mode & preset, gallery with status badges:
+   ![Import](docs/screenshots/01_import.png)
+2. **Pre-sorting** — measured features, thresholds, decisions:
+   ![Pre-sorting](docs/screenshots/02_presort.png)
+3. **Review** — status-border gallery, filters, coverage stats:
+   ![Review](docs/screenshots/03_review.png)
+4. **Detail view** — metrics, VLM reasoning, 100 % crop:
+   ![Detail view](docs/screenshots/03b_detail.png)
+5. **Captioning & Export** — trigger word, profiles, editor:
+   ![Captioning & Export](docs/screenshots/04_captioning.png)
+
+No images handy? Run `python tools/demo.py` — it creates a demo
+project (40 synthetic images incl. duplicates, blur and small ones)
+that you can load in Tab 1.
+
 ## Where LoRA Loom fits
 
 Adjacent projects exist — e.g. [Facet](https://fourstudio.co), which

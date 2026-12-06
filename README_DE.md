@@ -22,6 +22,23 @@ Körperteile (oder Objektansichten) abgedeckt sind, Captions schreiben.
 LoRA Loom erledigt die maschinelle Arbeit in Minuten und lässt das
 menschliche Urteilsvermögen dort, wo es hingehört: bei der Sichtung.
 
+## Screenshots
+
+1. **Import** — Projekt, Modus & Preset, Galerie mit Status-Badges:
+   ![Import](docs/screenshots/01_import.png)
+2. **Vorsortierung** — gemessene Merkmale, Schwellwerte, Entscheidungen:
+   ![Vorsortierung](docs/screenshots/02_presort.png)
+3. **Sichtung** — Galerie mit Statusrändern, Filter, Abdeckungs-Statistik:
+   ![Sichtung](docs/screenshots/03_review.png)
+4. **Detailansicht** — Metriken, VLM-Begründung, 100-%-Ausschnitt:
+   ![Detailansicht](docs/screenshots/03b_detail.png)
+5. **Captioning & Export** — Triggerwort, Profile, Editor:
+   ![Captioning & Export](docs/screenshots/04_captioning.png)
+
+Keine Bilder zur Hand? `python tools/demo.py` erzeugt ein Demo-Projekt
+(40 synthetische Bilder inkl. Duplikaten, Unschärfe und kleinen) zum
+Laden in Tab 1.
+
 ## Wo LoRA Loom steht
 
 Es gibt Nachbarn — z. B. [Facet](https://fourstudio.co), das
