@@ -141,6 +141,14 @@ python tests\run_all.py    # alles (8 Test-Dateien)
 - **moss_image-Mehrfach-Captions**: Profil-Metadaten vorhanden;
   automatische Variantenerzeugung als geplanter Ausbau.
 
+## Oberflächensprache
+
+Die UI ist zweisprachig (**Englisch / Deutsch**) über Grawas
+eingebautes i18n: Sie folgt automatisch der **Browser-Sprache**.
+Englische Browser sehen Englisch, deutsche Browser Deutsch. Alle
+UI-Texte liegen in `ui/i18n.py` (126 Schlüssel, en/de) — eine dritte
+Sprache ist ein einziger neuer Wörterbuch-Eintrag.
+
 ## Privacy
 
 - Keine Telemetrie, keine Analytik (ausdrücklich deaktiviert).

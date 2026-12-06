@@ -27,6 +27,7 @@ import gradio as gr  # noqa: E402
 from core.config import load_config  # noqa: E402
 from core.jobs import JobRunner  # noqa: E402
 from ui.caption_tab import build_caption_tab  # noqa: E402
+from ui.i18n import I18N  # noqa: E402
 from ui.import_tab import build_import_tab  # noqa: E402
 from ui.presort_tab import build_presort_tab  # noqa: E402
 from ui.review_tab import build_review_tab  # noqa: E402
@@ -50,9 +51,9 @@ def setup_logging(cfg: dict) -> None:
             fallback_dir.mkdir(parents=True, exist_ok=True)
             handlers.append(logging.FileHandler(
                 fallback_dir / "app.log", encoding="utf-8"))
-            print(f"Hinweis: Log weicht aus nach {fallback_dir} ({exc})")
+            print(f"Note: log file moved to {fallback_dir} ({exc})")
         except OSError:
-            print(f"Warnung: Logging-Datei nicht beschreibbar: {exc}")
+            print(f"Warning: log file not writable: {exc}")
     logging.basicConfig(
         level=level,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -72,34 +73,21 @@ def build_ui() -> gr.Blocks:
         projects_dir = Path(tempfile.gettempdir()) / "lora_dataset_gui" \
             / cfg["paths"]["projects_dir"]
         projects_dir.mkdir(parents=True, exist_ok=True)
-        print(f"Hinweis: Projektordner weicht aus nach {projects_dir} "
-              f"({exc})")
+        print(f"Note: projects folder moved to {projects_dir} ({exc})")
     runner = JobRunner()
 
     with gr.Blocks(title="LoRA Loom") as demo:
-        gr.Markdown(
-            "# 🧵 LoRA Loom\n"
-            "Webe aus einem großen, unsortierten Bilderpool einen sauberen, "
-            "getaggten LoRA-Trainingsdatensatz. **Alles läuft lokal und "
-            "offline.**"
-        )
+        gr.Markdown(I18N("app_header"))
         with gr.Row():
-            vlm_status = gr.Markdown("VLM-Status: *noch nicht geprüft*")
-            check_vlm_btn = gr.Button("VLM-Server prüfen", size="sm")
+            vlm_status = gr.Markdown(I18N("vlm_status_initial"))
+            check_vlm_btn = gr.Button(I18N("btn_check_vlm"), size="sm")
 
         with gr.Tabs():
-            with gr.Tab("1 · Import"):
+            with gr.Tab(I18N("tab_import")):
                 import_comp = build_import_tab(runner, projects_dir)
 
-            with gr.Tab("2 · Vorsortierung") as tab_presort:
-                gr.Markdown(
-                    "## Technische Vorsortierung\n"
-                    "1. **Merkmale messen** (Schärfe, Belichtung, Kontrast, "
-                    "pHash; bereits Gemessene werden übersprungen)\n"
-                    "2. **Regeln anwenden** (Statusvergabe; jederzeit "
-                    "wiederholbar, auch nach Slider-Änderung — ohne "
-                    "Neuberechnung)"
-                )
+            with gr.Tab(I18N("tab_presort")) as tab_presort:
+                gr.Markdown(I18N("md_presort_intro"))
                 presort = build_presort_tab(runner, cfg)
                 # Slider/Tabelle aktualisieren, wenn der Tab geöffnet wird
                 tab_presort.select(
@@ -108,14 +96,8 @@ def build_ui() -> gr.Blocks:
                      presort["timer"]],
                 )
 
-            with gr.Tab("3 · Sichtung") as tab_review:
-                gr.Markdown(
-                    "## Sichtung\n"
-                    "Bilder anklicken öffnet die Detailansicht "
-                    "(Metriken, VLM-Begründung, 100%-Ausschnitt). "
-                    "Batch-Aktionen wirken auf die aktuell gefilterte "
-                    "Liste. Manuelle Entscheidungen haben immer Vorrang."
-                )
+            with gr.Tab(I18N("tab_review")) as tab_review:
+                gr.Markdown(I18N("md_review_intro"))
                 review_comp = build_review_tab(runner)
                 # Liste + Filter + Statistik laden, wenn der Tab geöffnet wird
                 tab_review.select(
@@ -123,14 +105,8 @@ def build_ui() -> gr.Blocks:
                     review_comp["load_all_outputs"],
                 )
 
-            with gr.Tab("4 · Captioning & Export"):
-                gr.Markdown(
-                    "## Captioning\n"
-                    "Triggerwort setzen, Profil wählen, **zuerst Vorschau** "
-                    "an Beispielbildern prüfen, dann Batch über alle "
-                    "behaltenen Bilder. Danach im Editor kontrollieren "
-                    "und bei Bedarf Suchen/Ersetzen."
-                )
+            with gr.Tab(I18N("tab_caption")):
+                gr.Markdown(I18N("md_caption_intro"))
                 caption_comp = build_caption_tab(runner, cfg)
 
         def check_vlm():
@@ -140,8 +116,8 @@ def build_ui() -> gr.Blocks:
             ok, msg = client.healthcheck()
             icon = "🟢" if ok else "🔴"
             return (
-                f"VLM-Status: {icon} {msg} — Endpoint: "
-                f"`{cfg['vlm']['endpoint']}`, Modell: "
+                f"VLM status: {icon} {msg} — Endpoint: "
+                f"`{cfg['vlm']['endpoint']}`, model: "
                 f"`{cfg['vlm'].get('model', '?')}`"
             )
 
@@ -154,13 +130,14 @@ def build_ui() -> gr.Blocks:
 def main() -> None:
     cfg = load_config()
     setup_logging(cfg)
-    log.info("Starte LoRA Dataset GUI …")
+    log.info("Starting LoRA Dataset GUI …")
     demo = build_ui()
     demo.launch(
         server_name="127.0.0.1",
         server_port=7860,
         inbrowser=False,
         show_error=True,
+        i18n=I18N,
     )
 
 

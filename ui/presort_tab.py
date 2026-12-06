@@ -20,6 +20,7 @@ import gradio as gr
 from core.jobs import JobRunner
 from core.project import Project
 from core.presort import Thresholds
+from ui.i18n import I18N
 
 log = logging.getLogger(__name__)
 
@@ -38,18 +39,18 @@ def _load_thresholds(project: Optional[Project], cfg: dict) -> dict:
 
 def _status_table(project: Optional[Project]) -> str:
     if project is None:
-        return "Kein Projekt geladen. Bitte zuerst in Tab 1 ein Projekt laden."
+        return "No project loaded. Please load a project in Tab 1 first."
     rows = project.conn.execute(
-        """SELECT COALESCE(reason_code, '(kein Grund)') AS code,
+        """SELECT COALESCE(reason_code, '(no reason)') AS code,
                   status, COUNT(*) AS n
            FROM images WHERE import_error IS NULL
            GROUP BY status, reason_code ORDER BY n DESC"""
     ).fetchall()
-    lines = ["| Status | Grund | Anzahl |", "|---|---|---|"]
+    lines = ["| Status | Reason | Count |", "|---|---|---|"]
     for r in rows:
         lines.append(f"| {r['status']} | {r['code']} | {r['n']} |")
     if len(rows) == 0:
-        lines.append("| – | (noch keine Bilder) | 0 |")
+        lines.append("| – | (no images yet) | 0 |")
     return "\n".join(lines)
 
 
@@ -66,8 +67,8 @@ def _cluster_table(project: Optional[Project]) -> str:
            GROUP BY cluster_id ORDER BY cluster_id"""
     ).fetchall()
     if not rows:
-        return "Noch keine Cluster. Erst Button 3 (Gruppieren) ausführen."
-    lines = ["| Cluster | Bilder | davon redundant | Vertreter |",
+        return "No clusters yet. Run button 3 (Group) first."
+    lines = ["| Cluster | Images | of which redundant | Representative |",
              "|---|---|---|---|"]
     for r in rows:
         rep = project.conn.execute(
@@ -144,76 +145,74 @@ PROVIDER_PRESETS = {
 def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     """Baut den Vorsortierungs-Tab (innerhalb eines gr.Tab-Kontexts)."""
     # ---------------- VLM-Verwaltung ----------------
-    with gr.Accordion("VLM-Verbindung: Provider, Endpoint und Modell "
-                      "wählen", open=False):
+    with gr.Accordion(I18N("acc_vlm_connection"), open=False):
         provider_dd = gr.Dropdown(
+            # "Eigene Adresse" is a logic value (compared in on_provider)
+            # and therefore intentionally not translated.
             choices=[*PROVIDER_PRESETS.keys(), "Eigene Adresse"],
-            label="Provider (setzt nur die Adresse — Modell frei wählbar)",
+            label=I18N("label_provider"),
             value=None,
         )
         endpoint_box = gr.Textbox(
-            label="Endpoint (OpenAI-kompatibel, immer LOKAL)",
+            label=I18N("label_endpoint"),
             value=str(cfg.get("vlm", {}).get("endpoint", "")),
         )
         apikey_box = gr.Textbox(
-            label="API-Key (lokal meist egal)", type="password",
+            label=I18N("label_apikey"), type="password",
             value=str(cfg.get("vlm", {}).get("api_key", "")),
         )
         model_dd = gr.Dropdown(
-            choices=[], label="Modell",
+            choices=[], label=I18N("label_model"),
             value=str(cfg.get("vlm", {}).get("model", "")),
             allow_custom_value=True,
-            info="Mit 'Modelle vom Server laden' die Liste fuellen - "
-                 "oder Namen manuell eintippen",
+            info=I18N("info_model"),
         )
         with gr.Row():
-            load_models_btn = gr.Button("Modelle vom Server laden")
-            save_vlm_btn = gr.Button("VLM-Einstellungen speichern",
+            load_models_btn = gr.Button(I18N("btn_load_models"))
+            save_vlm_btn = gr.Button(I18N("btn_save_vlm"),
                                      variant="primary")
         vlm_save_md = gr.Markdown("")
 
     status_md = gr.Markdown(_status_table(None))
 
-    with gr.Accordion("Schwellwerte (anpassbar, ohne Neuberechnung)",
-                      open=False):
+    with gr.Accordion(I18N("acc_thresholds"), open=False):
         s_min_side = gr.Slider(256, 2048, step=32, value=512,
-                               label="Mindestauflösung (kürzeste Kante, px)")
+                               label=I18N("label_min_side"))
         s_sharp = gr.Slider(5, 500, step=5, value=60,
-                            label="Schärfe-Schwelle (Laplace-Varianz)")
+                            label=I18N("label_sharpness"))
         s_exp_min = gr.Slider(0, 100, step=1, value=15,
-                              label="Belichtung min (Ø-Helligkeit)")
+                              label=I18N("label_exp_min"))
         s_exp_max = gr.Slider(150, 255, step=1, value=240,
-                              label="Belichtung max (Ø-Helligkeit)")
+                              label=I18N("label_exp_max"))
         s_contrast = gr.Slider(0, 60, step=1, value=12,
-                               label="Kontrast min (Standardabweichung)")
+                               label=I18N("label_contrast"))
         s_hamming = gr.Slider(0, 32, step=1, value=6,
-                              label="pHash-Distanz für Beinahe-Duplikate")
-        save_btn = gr.Button("Schwellwerte speichern")
+                              label=I18N("label_hamming"))
+        save_btn = gr.Button(I18N("btn_save_thresholds"))
         saved_md = gr.Markdown("")
 
     with gr.Row():
-        measure_btn = gr.Button("1) Merkmale messen (Cache-aware)",
-                                variant="primary")
-        decide_btn = gr.Button("2) Regeln anwenden (ohne Neuberechnung)")
-        cancel_btn = gr.Button("Abbrechen")
-    progress_md = gr.Markdown("Kein Job aktiv.")
+        measure_btn = gr.Button(I18N("btn_measure"), variant="primary")
+        decide_btn = gr.Button(I18N("btn_decide"))
+        cancel_btn = gr.Button(I18N("btn_cancel"))
+    progress_md = gr.Markdown(I18N("md_no_job"))
     with gr.Row():
         cluster_btn = gr.Button(
-            "3) Ähnliche/Redundante gruppieren (Embeddings)",
+            I18N("btn_cluster"),
             variant="primary",
         )
         keep_per_cluster = gr.Slider(
             1, 10, step=1, value=1,
-            label="Bilder pro Cluster behalten (Diversität)",
+            label=I18N("label_keep_per_cluster"),
         )
-    cluster_md = gr.Markdown(_cluster_table(None) or "Noch keine Cluster.")
+    cluster_md = gr.Markdown(_cluster_table(None) or I18N("md_no_clusters"))
     with gr.Row():
-        rating_btn = gr.Button("4) VLM-Bewertung", variant="primary")
+        rating_btn = gr.Button(I18N("btn_rating"), variant="primary")
         mock_cb = gr.Checkbox(
-            label="Mock-VLM verwenden (ohne Server testbar)",
+            label=I18N("label_mock_vlm"),
             value=bool(cfg.get("vlm", {}).get("use_mock", False)),
         )
-    refresh_btn = gr.Button("Übersicht aktualisieren")
+    refresh_btn = gr.Button(I18N("btn_refresh"))
     timer = gr.Timer(value=2.0, active=False)
 
     sliders = [s_min_side, s_sharp, s_exp_min, s_exp_max, s_contrast,
@@ -239,7 +238,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_measure():
         project = runner.current_project()
         if project is None:
-            raise gr.Error("Zuerst in Tab 1 ein Projekt laden.")
+            raise gr.Error("Load a project in Tab 1 first.")
         ok, msg = runner.start(
             "presort", _run_presort, project=project, cfg=cfg, measure=True,
         )
@@ -248,7 +247,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_decide():
         project = runner.current_project()
         if project is None:
-            raise gr.Error("Zuerst in Tab 1 ein Projekt laden.")
+            raise gr.Error("Load a project in Tab 1 first.")
         ok, msg = runner.start(
             "presort", _run_presort, project=project, cfg=cfg, measure=False,
         )
@@ -257,7 +256,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_cluster(keep_per: int):
         project = runner.current_project()
         if project is None:
-            raise gr.Error("Zuerst in Tab 1 ein Projekt laden.")
+            raise gr.Error("Load a project in Tab 1 first.")
         project.set_setting("keep_per_cluster", int(keep_per))
         cfg_local = dict(cfg)
         cfg_local.setdefault("clustering", {})["keep_per_cluster"] = \
@@ -270,7 +269,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_rating(use_mock: bool):
         project = runner.current_project()
         if project is None:
-            raise gr.Error("Zuerst in Tab 1 ein Projekt laden.")
+            raise gr.Error("Load a project in Tab 1 first.")
         ok, msg = runner.start(
             "rating", _run_rating, project=project, cfg=cfg,
             use_mock=use_mock,
@@ -280,7 +279,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_cancel():
         cancelled = (runner.cancel("presort") or runner.cancel("cluster")
                      or runner.cancel("rating"))
-        return "Abbruch angefordert …" if cancelled else "Kein Job aktiv."
+        return "Cancel requested …" if cancelled else "No job running."
 
     def poll():
         """Timer: Jobtext + Tabellen aktualisieren, Timer aus bei Ende."""
@@ -292,7 +291,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
         )
         return (
             runner.status_text(active_kind) if active_kind
-            else "Kein Job aktiv.",
+            else "No job running.",
             _status_table(project),
             _cluster_table(project),
             gr.update(active=active_kind is not None),
@@ -305,7 +304,7 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
     def on_save(min_side, sharp, exp_min, exp_max, contrast, hamming):
         project = runner.current_project()
         if project is None:
-            raise gr.Error("Zuerst ein Projekt laden.")
+            raise gr.Error("Load a project first.")
         project.set_setting("thresholds", {
             "min_side_px": int(min_side),
             "sharpness_threshold": float(sharp),
@@ -314,8 +313,8 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
             "contrast_min": float(contrast),
             "hamming_threshold": int(hamming),
         })
-        return ("✅ Gespeichert. Der Button 'Regeln anwenden' nutzt jetzt "
-                "diese Werte — ohne Neuberechnung.")
+        return ("✅ Saved. The 'Apply rules' button now uses these "
+                "values — without recomputation.")
 
     # ---------------- VLM-Verwaltungs-Callbacks ----------------
 
@@ -329,13 +328,13 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
         import httpx
         ep = (endpoint or "").strip().rstrip("/")
         if not ep:
-            raise gr.Error("Bitte Endpoint angeben.")
+            raise gr.Error("Please specify an endpoint.")
         try:
             r = httpx.get(f"{ep}/models", timeout=10)
         except Exception as exc:  # noqa: BLE001
-            raise gr.Error(f"Server nicht erreichbar: {exc}") from exc
+            raise gr.Error(f"Server unreachable: {exc}") from exc
         if r.status_code != 200:
-            raise gr.Error(f"Server antwortete mit HTTP {r.status_code}")
+            raise gr.Error(f"Server responded with HTTP {r.status_code}")
         try:
             ids = [m.get("id") for m in r.json().get("data", [])
                    if m.get("id")]
@@ -343,11 +342,11 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
             ids = []
         if not ids:
             return (gr.update(),
-                    "⚪ Server erreichbar, aber keine Modellliste "
-                    "geliefert — Modellnamen bitte manuell eintippen.")
+                    "⚪ Server reachable, but no model list delivered — "
+                    "please type model names manually.")
         return (gr.update(choices=ids, value=ids[0]),
-                f"🟢 {len(ids)} Modell(e) gefunden — eines auswählen "
-                "oder eintippen, dann speichern.")
+                f"🟢 {len(ids)} model(s) found — select one or type a "
+                "name, then save.")
 
     def on_save_vlm(endpoint: str, apikey: str, model: str):
         from core.config import save_config
@@ -357,11 +356,11 @@ def build_presort_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
         v["model"] = (model or "").strip()
         try:
             save_config(cfg)
-            return ("✅ Gespeichert (config.yaml + laufende Sitzung). "
-                    "Alle künftigen VLM-Jobs nutzen dieses Modell.")
+            return ("✅ Saved (config.yaml + running session). "
+                    "All future VLM jobs will use this model.")
         except OSError as exc:
-            return (f"⚠️ Nur für diese Sitzung übernommen "
-                    f"(config.yaml nicht schreibbar: {exc})")
+            return (f"⚠️ Applied for this session only "
+                    f"(config.yaml not writable: {exc})")
 
     provider_dd.change(on_provider, provider_dd, endpoint_box)
     load_models_btn.click(on_load_models, endpoint_box,

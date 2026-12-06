@@ -22,6 +22,7 @@ import gradio as gr
 from core import review
 from core.jobs import JobRunner
 from core.project import Project
+from ui.i18n import I18N
 
 log = logging.getLogger(__name__)
 
@@ -30,14 +31,16 @@ STATUS_OPTIONS = [
     "manual_keep", "manual_reject",
 ]
 
+# Display labels (first element) are translatable; the second element
+# is the sort key used by core.review.filter_images and must stay as-is.
 SORT_OPTIONS = [
-    ("Reihenfolge (Import)", "id"),
-    ("Dateiname", "dateiname"),
-    ("Schärfe (beste zuerst)", "schärfe"),
-    ("Schärfe (schlechteste zuerst)", "schärfe_asc"),
-    ("VLM-Score (beste zuerst)", "score"),
-    ("Auflösung (grösste zuerst)", "auflösung"),
-    ("Cluster", "cluster"),
+    (I18N("sort_import"), "id"),
+    (I18N("sort_filename"), "dateiname"),
+    (I18N("sort_sharpness_desc"), "schärfe"),
+    (I18N("sort_sharpness_asc"), "schärfe_asc"),
+    (I18N("sort_score"), "score"),
+    (I18N("sort_resolution"), "auflösung"),
+    (I18N("sort_cluster"), "cluster"),
 ]
 
 
@@ -56,7 +59,7 @@ def _caption_for(row: Any) -> str:
     status = review.effective_status(row)
     parts = [name, status]
     if row["sharpness"] is not None:
-        parts.append(f"Schärfe {row['sharpness']:.0f}")
+        parts.append(f"Sharpness {row['sharpness']:.0f}")
     if row["vlm_json"]:
         try:
             v = json.loads(row["vlm_json"])
@@ -88,27 +91,27 @@ def _detail_views(project: Optional[Project], row: Optional[Any]):
     metrics = (
         f"**{Path(row['path']).name}**\n\n"
         f"- Status: {review.effective_status(row)} "
-        f"(Grund: `{row['reason_code'] or '–'}`)\n"
+        f"(Reason: `{row['reason_code'] or '–'}`)\n"
         f"- Override: {row['manual_override'] or '–'}\n"
-        f"- Auflösung: {row['width']}×{row['height']} "
-        f"(kürzeste Kante {row['min_side'] or '?'})\n"
-        f"- Schärfe: {_fmt(row['sharpness'])} "
-        f"(Mitte: {_fmt(row['sharpness_center'])})\n"
-        f"- Belichtung Ø: {_fmt(row['exposure_mean'])} · "
-        f"Kontrast: {_fmt(row['contrast'])}\n"
+        f"- Resolution: {row['width']}×{row['height']} "
+        f"(shortest edge {row['min_side'] or '?'})\n"
+        f"- Sharpness: {_fmt(row['sharpness'])} "
+        f"(center: {_fmt(row['sharpness_center'])})\n"
+        f"- Exposure avg: {_fmt(row['exposure_mean'])} · "
+        f"Contrast: {_fmt(row['contrast'])}\n"
         f"- Cluster: {row['cluster_id'] if row['cluster_id'] is not None else '–'}\n"
-        f"- Pfad: `{row['path']}`"
+        f"- Path: `{row['path']}`"
     )
-    vlm_md = "_Keine VLM-Bewertung._"
+    vlm_md = "_No VLM rating._"
     if row["vlm_json"]:
         try:
             v = json.loads(row["vlm_json"])
-            vlm_md = "**VLM-Bewertung:**\n\n```json\n" + json.dumps(
+            vlm_md = "**VLM rating:**\n\n```json\n" + json.dumps(
                 v, ensure_ascii=False, indent=2) + "\n```"
         except json.JSONDecodeError:
-            vlm_md = f"_VLM-Rohantwort (nicht parsebar):_ `{row['vlm_json'][:200]}`"
+            vlm_md = f"_VLM raw response (unparseable):_ `{row['vlm_json'][:200]}`"
     elif row["vlm_error"]:
-        vlm_md = f"_VLM-Fehler:_ `{row['vlm_error']}`"
+        vlm_md = f"_VLM error:_ `{row['vlm_error']}`"
     crop = review.make_center_crop(project, row)
     return row["path"], metrics, vlm_md, crop
 
@@ -118,54 +121,53 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
     with gr.Row():
         status_filter = gr.CheckboxGroup(
             choices=STATUS_OPTIONS, value=[],
-            label="Status-Filter (leer = alle)",
+            label=I18N("label_status_filter"),
         )
         reason_filter = gr.Dropdown(
-            choices=[], multiselect=True, label="Grund-Filter",
+            choices=[], multiselect=True, label=I18N("label_reason_filter"),
             value=[], allow_custom_value=False,
         )
-        search_box = gr.Textbox(label="Suche (Dateiname/Pfad)")
+        search_box = gr.Textbox(label=I18N("label_search"))
         sort_dd = gr.Dropdown(
-            choices=SORT_OPTIONS, value="id", label="Sortierung",
+            choices=SORT_OPTIONS, value="id", label=I18N("label_sort"),
         )
-        cluster_dd = gr.Dropdown(choices=[], label="Cluster", value=None)
-    refresh_btn = gr.Button("Liste aktualisieren / Filter anwenden",
-                            variant="primary")
+        cluster_dd = gr.Dropdown(choices=[], label=I18N("label_cluster"),
+                                 value=None)
+    refresh_btn = gr.Button(I18N("btn_refresh_list"), variant="primary")
 
     gallery = gr.Gallery(
-        label="Bilder — Klick öffnet die Detailansicht. Batch-Aktionen "
-              "wirken auf die aktuell angezeigte (gefilterte) Liste.",
+        label=I18N("label_gallery_review"),
         columns=6, height=460, object_fit="contain",
     )
-    stats_md = gr.Markdown("Noch keine Daten.")
+    stats_md = gr.Markdown(I18N("md_no_data"))
     filtered_ids = gr.State([])
 
     with gr.Row():
         with gr.Column(scale=2):
-            detail_img = gr.Image(label="Detailansicht (Original)",
+            detail_img = gr.Image(label=I18N("label_detail"),
                                   type="filepath", height=360)
-            crop_img = gr.Image(label="100%-Ausschnitt (Schärfe-Check)",
+            crop_img = gr.Image(label=I18N("label_crop"),
                                 type="filepath", height=240)
         with gr.Column(scale=1):
-            metrics_md = gr.Markdown("Bild anklicken …")
+            metrics_md = gr.Markdown(I18N("md_click_image"))
             vlm_md = gr.Markdown("")
 
     with gr.Row():
-        keep_btn = gr.Button("✓ Behalten", variant="primary")
-        reject_btn = gr.Button("✗ Verwerfen", variant="stop")
-        auto_btn = gr.Button("Zurück auf auto")
-        rep_btn = gr.Button("Als Cluster-Vertreter machen")
+        keep_btn = gr.Button(I18N("btn_keep"), variant="primary")
+        reject_btn = gr.Button(I18N("btn_reject"), variant="stop")
+        auto_btn = gr.Button(I18N("btn_auto"))
+        rep_btn = gr.Button(I18N("btn_representative"))
 
     with gr.Row():
-        batch_keep_btn = gr.Button("Alle Angezeigten behalten")
-        batch_reject_btn = gr.Button("Alle Angezeigten verwerfen")
-        confirm_rejects_btn = gr.Button("Alle auto_reject bestätigen")
-        reject_dups_btn = gr.Button("Alle Duplikate verwerfen")
+        batch_keep_btn = gr.Button(I18N("btn_batch_keep"))
+        batch_reject_btn = gr.Button(I18N("btn_batch_reject"))
+        confirm_rejects_btn = gr.Button(I18N("btn_confirm_rejects"))
+        reject_dups_btn = gr.Button(I18N("btn_reject_dups"))
     action_md = gr.Markdown("")
 
     with gr.Row():
         confirm_selection_btn = gr.Button(
-            "Auswahl bestätigen → weiter zu Captioning",
+            I18N("btn_confirm_selection"),
             variant="primary",
         )
     confirmed_md = gr.Markdown("")
@@ -179,7 +181,7 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
         project = current()
         if project is None:
             return (gr.update(choices=[]), gr.update(choices=[]),
-                    "Kein Projekt geladen.", gr.update(choices=[]))
+                    "No project loaded.", gr.update(choices=[]))
         return (
             gr.update(choices=review.reason_code_choices(project)),
             gr.update(choices=review.cluster_choices(project)),
@@ -190,8 +192,8 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
     def apply_filter(statuses, reasons, search, sort, cluster_label):
         project = current()
         if project is None:
-            return ([], "Kein Projekt geladen.",
-                    "Kein Projekt geladen.", "", "", "")
+            return ([], "No project loaded.",
+                    "No project loaded.", "", "", "")
         cluster_id = None
         if cluster_label:
             for label, cid in review.cluster_choices(project):
@@ -228,49 +230,49 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
     def on_keep():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         # betroffenes Bild comes aus der letzten Auswahl — wir nutzen
         # einen einfachen Ansatz: der Button wirkt auf das zuletzt
         # angeklickte Bild (in detail_id_state gespeichert)
         detail_id = detail_id_state.value
         if not detail_id:
-            raise gr.Error("Kein Bild ausgewählt (bitte Bild anklicken).")
+            raise gr.Error("No image selected (please click an image).")
         review.set_manual(project, int(detail_id), "keep")
-        return _after_change("✓ Behalten (manuell)")
+        return _after_change("✓ Kept (manual)")
 
     def on_reject():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         detail_id = detail_id_state.value
         if not detail_id:
-            raise gr.Error("Kein Bild ausgewählt.")
+            raise gr.Error("No image selected.")
         review.set_manual(project, int(detail_id), "reject")
-        return _after_change("✗ Verwerfen (manuell)")
+        return _after_change("✗ Rejected (manual)")
 
     def on_auto():
         project = current()
         detail_id = detail_id_state.value
         if project is None or not detail_id:
-            raise gr.Error("Kein Bild ausgewählt.")
+            raise gr.Error("No image selected.")
         review.set_manual(project, int(detail_id), None)
-        return _after_change("Zurück auf auto")
+        return _after_change("Reset to auto")
 
     def on_rep():
         project = current()
         detail_id = detail_id_state.value
         if project is None or not detail_id:
-            raise gr.Error("Kein Bild ausgewählt.")
+            raise gr.Error("No image selected.")
         row = project.conn.execute(
             "SELECT cluster_id FROM images WHERE id = ?",
             (int(detail_id),),
         ).fetchone()
         if not row or row["cluster_id"] is None:
-            raise gr.Error("Dieses Bild gehört zu keinem Cluster.")
+            raise gr.Error("This image does not belong to any cluster.")
         review.swap_representative(project, row["cluster_id"],
                                    int(detail_id))
         return _after_change(
-            f"Cluster {row['cluster_id']}: Vertreter gesetzt."
+            f"Cluster {row['cluster_id']}: representative set."
         )
 
     def _after_change(msg: str):
@@ -283,7 +285,7 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
     def _apply_current_filters():
         project = current()
         if project is None:
-            return [], [], "Kein Projekt geladen."
+            return [], [], "No project loaded."
         rows = review.filter_images(
             project,
             statuses=status_filter.value or None,
@@ -306,47 +308,47 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
         """Batch auf die aktuell angezeigte (gefilterte) Liste."""
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         ids = list(filtered_ids.value or [])
         if not ids:
-            raise gr.Error("Keine Bilder in der aktuellen Ansicht.")
+            raise gr.Error("No images in the current view.")
         n = review.batch_override(project, ids, "keep")
-        return _after_change(f"{n} angezeigte Bilder behalten (manuell)")
+        return _after_change(f"Kept {n} shown image(s) (manual)")
 
     def on_batch_reject():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         ids = list(filtered_ids.value or [])
         if not ids:
-            raise gr.Error("Keine Bilder in der aktuellen Ansicht.")
+            raise gr.Error("No images in the current view.")
         n = review.batch_override(project, ids, "reject")
-        return _after_change(f"{n} angezeigte Bilder verworfen (manuell)")
+        return _after_change(f"Rejected {n} shown image(s) (manual)")
 
     def on_confirm_rejects():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         n = review.confirm_auto_rejects(project)
-        return _after_change(f"{n} auto_reject-Bilder bestätigt")
+        return _after_change(f"Confirmed {n} auto_reject image(s)")
 
     def on_reject_dups():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         n = review.reject_all_duplicates(project)
-        return _after_change(f"{n} Duplikate verworfen")
+        return _after_change(f"Rejected {n} duplicate(s)")
 
     def on_confirm_selection():
         project = current()
         if project is None:
-            raise gr.Error("Kein Projekt geladen.")
+            raise gr.Error("No project loaded.")
         project.set_setting("selection_confirmed", True)
         kept = project.count_images(
             "WHERE status = 'auto_keep' OR manual_override = 'keep'"
         )
-        return (f"✅ Auswahl bestätigt ({kept} Bilder behalten). "
-                "Weiter zu **Tab 4 · Captioning & Export**.")
+        return (f"✅ Selection confirmed ({kept} images kept). "
+                "Continue to **Tab 4 · Captioning & Export**.")
 
     # Detail-ID mitführen (bei Auswahl merken)
     detail_id_state = gr.State(None)

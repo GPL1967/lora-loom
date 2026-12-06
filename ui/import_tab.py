@@ -11,6 +11,7 @@ import gradio as gr
 from core.importer import import_folder
 from core.jobs import JobRunner
 from core.project import Project
+from ui.i18n import I18N
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def gallery_page(
 ) -> tuple[list[tuple[str, str]], str, int]:
     """Liefert (Gallery-Werte, Statistiktext, neue Seitenzahl-Info)."""
     if project is None:
-        return [], "Kein Projekt geladen.", 0
+        return [], "No project loaded.", 0
     total = project.count_images()
     n_pages = max(1, (total + page_size - 1) // page_size)
     page = max(0, min(page, n_pages - 1))
@@ -42,7 +43,7 @@ def gallery_page(
     for r in rows:
         name = Path(r["path"]).name
         if r["import_error"]:
-            badge = "⚠ Fehler"
+            badge = "⚠ Error"
         else:
             badge = r["manual_override"] or r["status"]
         values.append((r["thumb_path"] or "", f"{name} · {badge}"))
@@ -54,14 +55,14 @@ def gallery_page(
     manual_reject = project.count_images("WHERE manual_override = 'reject'")
     errors = project.count_images("WHERE import_error IS NOT NULL")
     stats = (
-        f"**Gesamt:** {total} Bilder\n\n"
-        f"- neu: {counts['new']}\n"
+        f"**Total:** {total} images\n\n"
+        f"- new: {counts['new']}\n"
         f"- auto_keep: {counts['auto_keep']}\n"
         f"- auto_reject: {counts['auto_reject']}\n"
         f"- auto_review: {counts['auto_review']}\n"
-        f"- manuell behalten/verworfen: {manual_keep}/{manual_reject}\n"
-        f"- Importfehler: {errors}\n\n"
-        f"Seite {page + 1}/{n_pages}"
+        f"- manual keep/reject: {manual_keep}/{manual_reject}\n"
+        f"- import errors: {errors}\n\n"
+        f"Page {page + 1}/{n_pages}"
     )
     return values, stats, page
 
@@ -90,47 +91,46 @@ def build_import_tab(
     """Baut den Import-Tab, verdrahtet Callbacks und gibt Komponenten zurück."""
     proj_dropdown = gr.Dropdown(
         choices=list_projects(projects_dir),
-        label="Bestehendes Projekt laden",
-        info="oder unten einen neuen Namen eingeben",
+        label=I18N("label_load_project"),
+        info=I18N("info_load_project"),
     )
-    new_name = gr.Textbox(label="Neues Projekt (Name)",
-                          placeholder="z. B. patient_x_char")
+    new_name = gr.Textbox(label=I18N("label_new_project"),
+                          placeholder=I18N("placeholder_new_project"))
     mode_radio = gr.Radio(
         choices=["character", "style", "object"], value="character",
-        label="Modus",
-        info="Charakter = Person/Individuum · Stil = Bildsprache · "
-             "Objekt = Gegenstand (z. B. ein bestimmter Autotyp)",
+        label=I18N("label_mode"),
+        info=I18N("info_mode"),
     )
     object_type_box = gr.Textbox(
-        label="Objekt-Typ (nur Objekt-Modus)",
-        placeholder='z. B. "BMW E36" oder "Messschieber"',
-        info="Wird in die Bewertungs- und Caption-Prompts eingesetzt",
+        label=I18N("label_object_type"),
+        placeholder=I18N("placeholder_object_type"),
+        info=I18N("info_object_type"),
     )
     preset_radio = gr.Radio(
         choices=["standard", "medical_strict"], value="standard",
-        label="Qualitäts-Preset",
-        info="medical_strict: Realismus vor Ästhetik, strengere Schwellwerte",
+        label=I18N("label_preset"),
+        info=I18N("info_preset"),
     )
     ref_images = gr.Textbox(
-        label="Referenzbilder (nur Charakter, optional, 1–3)",
-        placeholder="Pfade, mit Komma getrennt",
+        label=I18N("label_ref_images"),
+        placeholder=I18N("placeholder_ref_images"),
     )
-    folder_box = gr.Textbox(label="Bilderordner (rekursiv)")
+    folder_box = gr.Textbox(label=I18N("label_folder"))
     optional_fmt = gr.Checkbox(
-        label="Optionale Formate (avif/jxl) einbeziehen", value=False
+        label=I18N("label_optional_formats"), value=False
     )
-    import_btn = gr.Button("Import starten", variant="primary")
-    cancel_btn = gr.Button("Import abbrechen")
-    progress_md = gr.Markdown("Kein Job aktiv.")
+    import_btn = gr.Button(I18N("btn_import_start"), variant="primary")
+    cancel_btn = gr.Button(I18N("btn_import_cancel"))
+    progress_md = gr.Markdown(I18N("md_no_job"))
     timer = gr.Timer(value=2.0, active=False)
 
-    gallery = gr.Gallery(label="Bilder (Thumbnails)", columns=6,
+    gallery = gr.Gallery(label=I18N("label_gallery_images"), columns=6,
                          height=480, object_fit="contain")
-    stats_md = gr.Markdown("Kein Projekt geladen.")
-    prev_btn = gr.Button("◀ Zurück")
-    next_btn = gr.Button("Weiter ▶")
+    stats_md = gr.Markdown(I18N("md_no_project"))
+    prev_btn = gr.Button(I18N("btn_prev"))
+    next_btn = gr.Button(I18N("btn_next"))
     page_size = gr.Slider(minimum=12, maximum=120, step=12, value=48,
-                          label="Bilder pro Seite")
+                          label=I18N("label_page_size"))
     page_state = gr.State(0)
     project_state = gr.State(None)
 
@@ -140,7 +140,7 @@ def build_import_tab(
                 refs: str, object_type: str):
         name = (new_proj or "").strip() or (proj_name or "").strip()
         if not name:
-            raise gr.Error("Bitte Projektname eingeben oder ein bestehendes wählen.")
+            raise gr.Error("Please enter a project name or select an existing one.")
         project = Project(projects_dir / name)
         runner.set_project(project)
         if project.get_setting("mode") is None:  # erstes Mal
@@ -158,7 +158,7 @@ def build_import_tab(
         values, stats, page = gallery_page(project, 0, int(48))
         return (
             project,
-            f"✅ Projekt **{name}** geladen · Modus: **{mode}** · Preset: {preset}",
+            f"✅ Project **{name}** loaded · Mode: **{mode}** · Preset: {preset}",
             gr.update(choices=list_projects(projects_dir), value=name),
             gr.update(value=mode),
             gr.update(value=preset),
@@ -170,10 +170,10 @@ def build_import_tab(
     def on_import(folder: str, include_optional: bool,
                   project: Optional[Project]):
         if project is None:
-            raise gr.Error("Zuerst ein Projekt laden oder anlegen.")
+            raise gr.Error("Load or create a project first.")
         folder_path = Path((folder or "").strip())
         if not folder_path.is_dir():
-            raise gr.Error(f"Ordner nicht gefunden: {folder_path}")
+            raise gr.Error(f"Folder not found: {folder_path}")
         ok, msg = runner.start(
             "import", _run_import,
             project=project, folder=folder_path,
@@ -182,8 +182,8 @@ def build_import_tab(
         return gr.update(active=ok)  # Timer nur während Jobs aktiv
 
     def on_cancel():
-        return "Abbruch angefordert …" if runner.cancel("import") \
-            else "Kein Import aktiv."
+        return "Cancel requested …" if runner.cancel("import") \
+            else "No import running."
 
     def poll_status():
         return runner.status_text("import")

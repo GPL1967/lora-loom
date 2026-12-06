@@ -184,6 +184,14 @@ lora-loom/
 └── README_DE.md         # German
 ```
 
+## Interface language
+
+The UI is bilingual (**English / German**) via Gradio's built-in
+i18n: it automatically follows your **browser language**. English
+browsers see English, German browsers see German. All user-facing
+strings live in `ui/i18n.py` (126 keys, en/de) — adding a third
+language is a matter of adding one dictionary.
+
 ## Privacy
 
 - No telemetry, no analytics (explicitly disabled).
