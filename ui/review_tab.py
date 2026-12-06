@@ -231,40 +231,39 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
             row = None
         return _detail_views(project, row)
 
-    def on_keep():
+    # Wichtig (Gradio): gr.State-Werte werden bei einem Event nur mit
+    # gesendet, wenn das State als Input ODER Output des Events deklariert
+    # ist. Deshalb bekommen die Buttons detail_id_state/filtered_ids als
+    # Argument — nie .value aus dem Server-Leben lesen.
+
+    def on_keep(detail_id):
         project = current()
         if project is None:
             raise gr.Error("No project loaded.")
-        # betroffenes Bild comes aus der letzten Auswahl — wir nutzen
-        # einen einfachen Ansatz: der Button wirkt auf das zuletzt
-        # angeklickte Bild (in detail_id_state gespeichert)
-        detail_id = detail_id_state.value
+        # der Button wirkt auf das zuletzt angeklickte Bild (Auswahl)
         if not detail_id:
             raise gr.Error("No image selected (please click an image).")
         review.set_manual(project, int(detail_id), "keep")
-        return _after_change("✓ Kept (manual)")
+        return _after_change("✓ Kept (manual)", detail_id)
 
-    def on_reject():
+    def on_reject(detail_id):
         project = current()
         if project is None:
             raise gr.Error("No project loaded.")
-        detail_id = detail_id_state.value
         if not detail_id:
             raise gr.Error("No image selected.")
         review.set_manual(project, int(detail_id), "reject")
-        return _after_change("✗ Rejected (manual)")
+        return _after_change("✗ Rejected (manual)", detail_id)
 
-    def on_auto():
+    def on_auto(detail_id):
         project = current()
-        detail_id = detail_id_state.value
         if project is None or not detail_id:
             raise gr.Error("No image selected.")
         review.set_manual(project, int(detail_id), None)
-        return _after_change("Reset to auto")
+        return _after_change("Reset to auto", detail_id)
 
-    def on_rep():
+    def on_rep(detail_id):
         project = current()
-        detail_id = detail_id_state.value
         if project is None or not detail_id:
             raise gr.Error("No image selected.")
         row = project.conn.execute(
@@ -279,11 +278,10 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
             f"Cluster {row['cluster_id']}: representative set."
         )
 
-    def _after_change(msg: str):
+    def _after_change(msg: str, image_id=None):
         project = current()
         ids, values, stats = _apply_current_filters()
-        detail = _detail_views(project, _row_by_id(project,
-                                                   detail_id_state.value))
+        detail = _detail_views(project, _row_by_id(project, image_id))
         return (ids, values, stats, *detail, msg)
 
     def _apply_current_filters():
@@ -308,22 +306,22 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
             "SELECT * FROM images WHERE id = ?", (int(image_id),)
         ).fetchone()
 
-    def on_batch_keep():
+    def on_batch_keep(ids):
         """Batch auf die aktuell angezeigte (gefilterte) Liste."""
         project = current()
         if project is None:
             raise gr.Error("No project loaded.")
-        ids = list(filtered_ids.value or [])
+        ids = list(ids or [])
         if not ids:
             raise gr.Error("No images in the current view.")
         n = review.batch_override(project, ids, "keep")
         return _after_change(f"Kept {n} shown image(s) (manual)")
 
-    def on_batch_reject():
+    def on_batch_reject(ids):
         project = current()
         if project is None:
             raise gr.Error("No project loaded.")
-        ids = list(filtered_ids.value or [])
+        ids = list(ids or [])
         if not ids:
             raise gr.Error("No images in the current view.")
         n = review.batch_override(project, ids, "reject")
@@ -399,22 +397,24 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
         on_select_with_id, [filtered_ids],
         [detail_img, metrics_md, vlm_md, crop_img, detail_id_state],
     )
-    keep_btn.click(on_keep, None,
+    # detail_id_state bzw. filtered_ids MUSS als Input deklariert sein,
+    # damit der State-Wert beim Event überhaupt beim Server ankommt.
+    keep_btn.click(on_keep, [detail_id_state],
                    [filtered_ids, gallery, stats_md, detail_img,
                     metrics_md, vlm_md, crop_img, action_md])
-    reject_btn.click(on_reject, None,
+    reject_btn.click(on_reject, [detail_id_state],
                      [filtered_ids, gallery, stats_md, detail_img,
                       metrics_md, vlm_md, crop_img, action_md])
-    auto_btn.click(on_auto, None,
+    auto_btn.click(on_auto, [detail_id_state],
                    [filtered_ids, gallery, stats_md, detail_img,
                     metrics_md, vlm_md, crop_img, action_md])
-    rep_btn.click(on_rep, None,
+    rep_btn.click(on_rep, [detail_id_state],
                   [filtered_ids, gallery, stats_md, detail_img,
                    metrics_md, vlm_md, crop_img, action_md])
-    batch_keep_btn.click(on_batch_keep, None,
+    batch_keep_btn.click(on_batch_keep, [filtered_ids],
                          [filtered_ids, gallery, stats_md, detail_img,
                           metrics_md, vlm_md, crop_img, action_md])
-    batch_reject_btn.click(on_batch_reject, None,
+    batch_reject_btn.click(on_batch_reject, [filtered_ids],
                            [filtered_ids, gallery, stats_md, detail_img,
                             metrics_md, vlm_md, crop_img, action_md])
     confirm_rejects_btn.click(on_confirm_rejects, None,
