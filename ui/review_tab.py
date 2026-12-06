@@ -31,16 +31,18 @@ STATUS_OPTIONS = [
     "manual_keep", "manual_reject",
 ]
 
-# Display labels (first element) are translatable; the second element
-# is the sort key used by core.review.filter_images and must stay as-is.
+# (label, value) tuples: Gradio-Dropdowns koennen I18N-Objekte in den
+# Choices NICHT darstellen (es würden rohe Marker zeigen), deshalb hier
+# bewusst plain strings; das value ist der Sortier-Key für
+# core.review.filter_images und bleibt sprachunabhängig.
 SORT_OPTIONS = [
-    (I18N("sort_import"), "id"),
-    (I18N("sort_filename"), "dateiname"),
-    (I18N("sort_sharpness_desc"), "schärfe"),
-    (I18N("sort_sharpness_asc"), "schärfe_asc"),
-    (I18N("sort_score"), "score"),
-    (I18N("sort_resolution"), "auflösung"),
-    (I18N("sort_cluster"), "cluster"),
+    ("Import order", "id"),
+    ("Filename", "dateiname"),
+    ("Sharpness (best first)", "schärfe"),
+    ("Sharpness (worst first)", "schärfe_asc"),
+    ("VLM score (best first)", "score"),
+    ("Resolution (largest first)", "auflösung"),
+    ("Cluster", "cluster"),
 ]
 
 
@@ -113,7 +115,8 @@ def _detail_views(project: Optional[Project], row: Optional[Any]):
     elif row["vlm_error"]:
         vlm_md = f"_VLM error:_ `{row['vlm_error']}`"
     crop = review.make_center_crop(project, row)
-    return row["path"], metrics, vlm_md, crop
+    # Original nur ueber die Cache-Kopie anzeigen (Gradio-Sicherheit)
+    return review.preview_path(project, row), metrics, vlm_md, crop
 
 
 def build_review_tab(runner: JobRunner) -> dict[str, Any]:
@@ -192,8 +195,9 @@ def build_review_tab(runner: JobRunner) -> dict[str, Any]:
     def apply_filter(statuses, reasons, search, sort, cluster_label):
         project = current()
         if project is None:
-            return ([], "No project loaded.",
-                    "No project loaded.", "", "", "")
+            # Galerie braucht eine LEERE LISTE (kein String!) — sonst
+            # wirft Gradio einen ValueError.
+            return ([], [], "No project loaded.", "", "", "")
         cluster_id = None
         if cluster_label:
             for label, cid in review.cluster_choices(project):

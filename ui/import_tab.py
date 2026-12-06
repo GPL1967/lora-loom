@@ -41,12 +41,14 @@ def gallery_page(
     )
     values: list[tuple[str, str]] = []
     for r in rows:
+        # Kaputte/fehlgeschlagene Importe haben kein Thumbnail und
+        # wuerden die Galerie ungueltig machen — sie zaehlen nur in
+        # der Statistik ("Importfehler").
+        if r["import_error"] or not r["thumb_path"]:
+            continue
         name = Path(r["path"]).name
-        if r["import_error"]:
-            badge = "⚠ Error"
-        else:
-            badge = r["manual_override"] or r["status"]
-        values.append((r["thumb_path"] or "", f"{name} · {badge}"))
+        badge = r["manual_override"] or r["status"]
+        values.append((r["thumb_path"], f"{name} · {badge}"))
     counts = {
         s: project.count_images("WHERE status = ?", (s,))
         for s in ("new", "auto_keep", "auto_reject", "auto_review")
@@ -136,11 +138,12 @@ def build_import_tab(
 
     # ---------------- Callbacks ----------------
 
-    def on_load(proj_name: str, new_proj: str, mode: str, preset: str,
-                refs: str, object_type: str):
-        name = (new_proj or "").strip() or (proj_name or "").strip()
+    def _resolve_project(name: str, mode: str, preset: str,
+                         refs: str, object_type: str):
+        """Lädt oder legt das Projekt an; liefert (project, mode, preset)."""
+        name = (name or "").strip()
         if not name:
-            raise gr.Error("Please enter a project name or select an existing one.")
+            return None, mode, preset
         project = Project(projects_dir / name)
         runner.set_project(project)
         if project.get_setting("mode") is None:  # erstes Mal
@@ -155,6 +158,15 @@ def build_import_tab(
             )
         if mode == "object" and (object_type or "").strip():
             project.set_setting("object_type", object_type.strip())
+        return project, mode, preset
+
+    def on_load(proj_name: str, new_proj: str, mode: str, preset: str,
+                refs: str, object_type: str):
+        name = (new_proj or "").strip() or (proj_name or "").strip()
+        if not name:
+            raise gr.Error("Please enter a project name or select an existing one.")
+        project, mode, preset = _resolve_project(name, mode, preset,
+                                                 refs, object_type)
         values, stats, page = gallery_page(project, 0, int(48))
         return (
             project,
@@ -168,9 +180,19 @@ def build_import_tab(
         )
 
     def on_import(folder: str, include_optional: bool,
-                  project: Optional[Project]):
+                  project: Optional[Project], new_name: str,
+                  mode: str, preset: str):
+        # Projekt noch nicht geladen? Dann aus dem Namensfeld anlegen
+        # (benutzerfreundlicher als ein separater "Load"-Schritt).
         if project is None:
-            raise gr.Error("Load or create a project first.")
+            project, mode, preset = _resolve_project(
+                new_name, mode, preset, "", ""
+            )
+        if project is None:
+            raise gr.Error(
+                "Please enter a project name first "
+                "(field 'New Project (Name)')."
+            )
         folder_path = Path((folder or "").strip())
         if not folder_path.is_dir():
             raise gr.Error(f"Folder not found: {folder_path}")
@@ -179,7 +201,8 @@ def build_import_tab(
             project=project, folder=folder_path,
             include_optional=include_optional,
         )
-        return gr.update(active=ok)  # Timer nur während Jobs aktiv
+        # Timer nur während Jobs aktiv; Projekt-State mitliefern
+        return gr.update(active=ok), project
 
     def on_cancel():
         return "Cancel requested …" if runner.cancel("import") \
@@ -218,8 +241,10 @@ def build_import_tab(
          preset_radio, gallery, stats_md, page_state],
     )
     import_btn.click(
-        on_import, [folder_box, optional_fmt, project_state],
-        [timer],
+        on_import,
+        [folder_box, optional_fmt, project_state, new_name,
+         mode_radio, preset_radio],
+        [timer, project_state],
     )
     cancel_btn.click(on_cancel, None, None)
     timer.tick(poll_status, None, progress_md)

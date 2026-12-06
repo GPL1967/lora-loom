@@ -22,6 +22,7 @@ from core.captioning import (
 from core.export import ExportOptions, export_dataset
 from core.jobs import JobRunner
 from core.project import Project
+from core.review import preview_path
 from ui.i18n import I18N
 
 log = logging.getLogger(__name__)
@@ -249,7 +250,9 @@ def build_caption_tab(runner: JobRunner, cfg: dict) -> dict[str, Any]:
         edited = " · ✏️ manually edited" if cap and cap["manual_edit"] \
             else ""
         pos = f"Image {index + 1} / {len(rows)}{edited}"
-        return (path, caption, warn, rows, index, pos)
+        # Original nur ueber die Cache-Kopie anzeigen (Gradio-Sicherheit)
+        disp = preview_path(project, {"id": image_id, "path": path})
+        return (disp, caption, warn, rows, index, pos)
 
     def open_editor():
         return _load_editor(current(), 0)

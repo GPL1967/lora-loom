@@ -67,6 +67,30 @@ def make_badge_thumb(project: Project, row: Any) -> str:
         return ""
 
 
+def preview_path(project: Project, row: Any) -> str:
+    """Sicherheitskopie des Originals fuer die GUI-Anzeige.
+
+    Gradio darf Dateien nur aus dem Arbeitsverzeichnis / Temp oder
+    erlaubten Pfaden ausliefern; Quellbilder aus beliebigen Ordner
+    (z. B. D:\\...) werden daher einmalig in den Projekt-Cache
+    kopiert (Originale bleiben unveraendert).
+    """
+    import shutil
+
+    dst_dir = Path(project.dir) / "cache" / "preview"
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    suffix = Path(row["path"]).suffix.lower() or ".jpg"
+    dst = dst_dir / f"{row['id']}{suffix}"
+    if not dst.exists():
+        try:
+            shutil.copy2(row["path"], dst)
+        except OSError as exc:  # noqa: BLE001
+            log.warning("Preview-Kopie fehlgeschlagen fuer %s: %s",
+                        row["path"], exc)
+            return str(row["thumb_path"] or "")
+    return str(dst)
+
+
 def make_center_crop(project: Project, row: Any, crop_side: int = 512) -> str:
     """100%-Ausschnitt (Bildmitte) in voller Auflösung für den Schärfe-Check."""
     dst_dir = Path(project.dir) / "cache" / "crops"
@@ -100,8 +124,13 @@ def filter_images(
     limit: Optional[int] = None,
     offset: int = 0,
 ) -> list[Any]:
-    """Gibt gefilterte+sortierte Bilder als DB-Zeilen zurück."""
-    where: list[str] = []
+    """Gibt gefilterte+sortierte Bilder als DB-Zeilen zurück.
+
+    Bilder mit Import-Fehler (kaputte Dateien) werden ausgeschlossen:
+    sie werden in der Import-Tab-Fehlerliste gezeigt, nicht in der
+    Sichtung (ihre Thumbnails existieren nicht).
+    """
+    where: list[str] = ["import_error IS NULL"]
     params: list[Any] = []
     if statuses:
         # manual_keep/manual_reject mitschlagen
