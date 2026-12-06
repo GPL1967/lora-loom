@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# App-Daten (Projekte, Logs, Caches gehören NICHT ins Repo)
+projects/
+logs/
+cache/
+export/
+*.log
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Modelldownloads (werden zur Laufzeit gecacht)
+*.safetensors

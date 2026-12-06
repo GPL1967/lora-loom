@@ -1,0 +1,15 @@
+# Fallback-Profil: natürliche Sprache, kurz (z. B. Flux, Qwen-Image, Z-Image)
+name: generic_nl_short
+display_name: "Natürliche Sprache (kurz)"
+description: "Allzweck-Fallback: 1–2 natürliche Sätze."
+caption:
+  style: natürliche Sprache
+  length_default: kurz
+  language: englisch
+  max_words: 60
+export:
+  target_side: 1024
+  multi_caption: false
+  separator: null
+  trainer_hints: "Flux, Qwen-Image, Z-Image und ähnliche"
+min_resolution_side: 768

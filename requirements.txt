@@ -1,0 +1,13 @@
+# LoRA Dataset GUI — Abhängigkeiten (Python 3.11+)
+gradio>=6.0
+Pillow>=10.0
+opencv-python-headless>=4.8
+numpy>=1.26
+imagehash>=4.3
+PyYAML>=6.0
+
+# Embeddings (für semantisches Clustering). sentence-transformers ist
+# der Standard-Pfad; open_clip ist optional (wird automatisch als
+# Alternative genutzt, wenn installiert und in config.yaml ausgewählt).
+sentence-transformers>=2.7
+# open_clip_torch>=2.24

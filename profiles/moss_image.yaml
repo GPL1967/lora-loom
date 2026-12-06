@@ -1,0 +1,22 @@
+# Zielmodell-Profil: Moss Image (Qwen3.5-9B als Text-Encoder, eingefroren)
+name: moss_image
+display_name: "Moss Image"
+description: >
+  Detaillierte natürliche Sprache. Text-Encoder beim Training
+  eingefroren. Optional mehrere Caption-Varianten pro Bild (z. B.
+  ausführlich plus kurze Zeile mit Triggerwort), getrennt durch den
+  Separator. Vor Nutzung die tatsächlichen Trainer-Anforderungen
+  (musubi-tuner / LoRA Forge) prüfen.
+caption:
+  style: detaillierte natürliche Sprache
+  length_default: lang
+  language: englisch
+  max_words: 200
+export:
+  target_side: 1024
+  multi_caption: true
+  variants: 2              # z. B. [ausführlich, kurz]
+  separator: "---===---"   # musubi-tuner; LoRA Forge: eine Zeile je Variante
+  json_structured_caption: false  # nur falls der Trainer summary/items nutzt
+  trainer_hints: "musubi-tuner (Separator ---===---) oder LoRA Forge (Zeilen)"
+min_resolution_side: 1024

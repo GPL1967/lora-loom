@@ -1,0 +1,18 @@
+# Zielmodell-Profil: Krea 2 (anpassbar — Trainer-Empfehlungen ändern sich)
+name: krea2
+display_name: "Krea 2"
+description: >
+  Natürliche Sprache, mittlere Länge. Captions sind Pflicht (eine .txt
+  pro Bild). Einmalige Details (Hintergrund, Requisiten), die nicht
+  gelernt werden sollen, im Caption benennen.
+caption:
+  style: natürliche Sprache
+  length_default: mittel
+  language: englisch
+  max_words: 120
+export:
+  target_side: 1024        # 0 = unverändert kopieren
+  multi_caption: false
+  separator: null
+  trainer_hints: "Krea-/Flux-artige Trainer; Captions als .txt neben dem Bild"
+min_resolution_side: 1024

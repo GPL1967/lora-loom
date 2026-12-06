@@ -1,0 +1,15 @@
+# Fallback-Profil: natürliche Sprache, Absatz
+name: generic_nl_long
+display_name: "Natürliche Sprache (lang)"
+description: "Allzweck-Fallback: ein ausführlicher Absatz."
+caption:
+  style: natürliche Sprache
+  length_default: lang
+  language: englisch
+  max_words: 200
+export:
+  target_side: 1024
+  multi_caption: false
+  separator: null
+  trainer_hints: "Universell anpassbar"
+min_resolution_side: 768

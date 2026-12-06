@@ -1,0 +1,57 @@
+# =============================================================
+# LoRA Dataset GUI – Standardkonfiguration
+# Alles hier ist ohne Codeänderung anpassbar.
+# Projekt-spezifische Werte (Schwellwerte, Modus, Triggerwort)
+# liegen zusätzlich in der Projektdatenbank (project.db).
+# =============================================================
+
+vlm:
+  # OpenAI-kompatibler Endpoint eines LOKALEN Servers
+  # (LM Studio / llama.cpp / vLLM). Es werden keine externen
+  # Dienste kontaktiert.
+  endpoint: "http://127.0.0.1:1234/v1"
+  api_key: "lm-studio"          # die meisten lokalen Server ignorieren den Key
+  model: "qwen2.5-vl-7b-instruct"
+  timeout_seconds: 120
+  max_retries: 2                # Wiederholungen bei JSON-Parse-Fehler/Timeout
+  parallel_requests: 2          # Parallelität der VLM-Anfragen (1–2 empfohlen)
+  image_max_side: 1024          # Bilder werden vor dem Senden auf diese
+                                # Maximalkante skaliert (Base64-Upload)
+  use_mock: false               # true = Mock-VLM-Client (ohne Server testbar)
+
+quality:
+  preset: "standard"            # "standard" oder "medical_strict"
+  min_side_px: 512              # Mindestkürzeste-Kante (Bewertung, nicht Export)
+  sharpness_ref_side: 1024      # Referenzgröße für normalisierte Laplace-Schärfe
+  sharpness_threshold: 60.0     # Laplace-Varianz ab hier "scharf"
+  sharpness_center_share: 0.6   # Anteil Motivmitte bei lokaler Schärfe
+  exposure_min: 15              # mittlerer Helligkeitswert (0-255)
+  exposure_max: 240
+  contrast_min: 12              # Standardabweichung der Helligkeit
+
+near_duplicate:
+  hamming_threshold: 6          # pHash-Distanz unterhalb = Beinahe-Duplikat
+
+clustering:
+  enabled: true
+  method: "threshold_graph"     # "threshold_graph" oder "agglomerative"
+  similarity_threshold: 0.90    # Cosinus-Ähnlichkeit für "ähnlich"
+  keep_per_cluster: 1           # Standard: 1 Vertreter pro Cluster
+  device: "cpu"                 # "cpu" (empfohlen, da VLM den VRAM belegt)
+  embedding_model: "clip"       # "clip" (open_clip) oder "sentence-transformers"
+  clip_model_name: "ViT-B-32"
+  clip_pretrained: "openai"
+
+export:
+  default_target_side: 1024     # longest side, 0 = unverändert kopieren
+  kohya_folder: false           # export/<repeats>_<trigger>/ Struktur
+  kohya_repeats: 1
+
+logging:
+  level: "INFO"
+  file: "logs/app.log"
+  debug_vlm_raw: false          # Rohantworten des VLM mitschreiben
+
+paths:
+  # Basisordner für Projekte (wird beim ersten Projekt angelegt)
+  projects_dir: "projects"

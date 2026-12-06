@@ -1,0 +1,15 @@
+# Fallback-Profil: kommagetrennte Tags (SDXL/Pony-artige Modelle)
+name: generic_tags
+display_name: "Tags (kommagetrennt)"
+description: "Fallback für SDXL/Pony-artige Modelle: Tag-Captions."
+caption:
+  style: tags
+  length_default: mittel
+  language: englisch
+  max_words: 75
+export:
+  target_side: 1024
+  multi_caption: false
+  separator: null
+  trainer_hints: "SDXL, Pony, Illustrious und similar"
+min_resolution_side: 768

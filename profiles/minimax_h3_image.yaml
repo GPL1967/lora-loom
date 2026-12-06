@@ -1,0 +1,21 @@
+# Zielmodell-Profil: MiniMax H3 Image (ausführliche englische Beschreibungen)
+name: minimax_h3_image
+display_name: "MiniMax H3 Image"
+description: >
+  Modell erwartet laut Doku lange, detaillierte englische Prompts.
+  Caption lang und strukturiert (Motiv, Details, Umgebung, Licht,
+  Komposition). Arbeitsbereich ca. 4–20 MP: hohe Mindestauflösung,
+  kein Herunterskalieren beim Export als Standard. Vor Nutzung die
+  tatsächlichen Trainer-Anforderungen prüfen.
+caption:
+  style: ausführliche englische Bildbeschreibung
+  length_default: lang
+  language: englisch
+  max_words: 300
+  structure: "Motiv, Details, Umgebung, Licht, Komposition"
+export:
+  target_side: 0           # 0 = unverändert kopieren (4–20 MP Arbeitsbereich)
+  multi_caption: false
+  separator: null
+  trainer_hints: "Trainer-Doku prüfen; keine Downscaling-Empfehlung"
+min_resolution_side: 1536
