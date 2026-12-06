@@ -22,6 +22,25 @@ Körperteile (oder Objektansichten) abgedeckt sind, Captions schreiben.
 LoRA Loom erledigt die maschinelle Arbeit in Minuten und lässt das
 menschliche Urteilsvermögen dort, wo es hingehört: bei der Sichtung.
 
+## Wo LoRA Loom steht
+
+Es gibt Nachbarn — z. B. [Facet](https://fourstudio.co), das
+*synthetische* Charakter-Bildsätze aus Gesichts-/Körperreferenzen
+**erzeugt** (Cloud-Dienst), und das [Dataset-Curation-Tool von
+x-CK-x](https://github.com/x-CK-x/Dataset-Curation-Tool), eine breite
+lokale Kuratierungs-/Tagging-Werkbank. Keiner von beiden deckt
+unseres Wissens die komplette Kette für **reale** Bilderpools in
+einem lokalen Ablauf ab: Import → Duplikat-/Qualitäts-Vorsortierung →
+Ähnlichkeits-Clustering → VLM-Bewertung → interaktive Sichtung →
+Captioning → skalierter Trainings-Export.
+
+LoRA Loom ist kein Bild-Generator und keine Universal-Werkbank — es
+ist der Fünf-Schritte-Weg von hunderten rohen Bildern zu einem
+trainierbaren, captionten Datensatz. Besonderheiten: der
+Dokumentations-Modus `medical_strict` (Realismus vor Ästhetik,
+Erhalt individueller Merkmale wie Tattoos oder Narben,
+Körperteil-/Objekt-Abdeckungs-Matrix) und Zielmodell-Caption-Profile.
+
 ## Features (Kurzübersicht)
 
 1. **Import**: rekursiver Ordner-Scan, SHA-256, EXIF-Orientierung,
